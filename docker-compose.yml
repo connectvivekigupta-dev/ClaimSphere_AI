@@ -1,0 +1,107 @@
+services:
+  claims-mcp:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/mcp_server.Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      DATA_DIR: /data
+      MCP_READ_TOKEN: ${MCP_READ_TOKEN:-dev-read-token-change-in-prod}
+      MCP_DECIDE_TOKEN: ${MCP_DECIDE_TOKEN:-dev-decide-token-change-in-prod}
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-claimsphere}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-claimsphere}
+      POSTGRES_DB: ${POSTGRES_DB:-claimsphere}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claimsphere"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      DATA_DIR: /data
+      MCP_URL: http://claims-mcp:8001/mcp
+      MCP_READ_TOKEN: ${MCP_READ_TOKEN:-dev-read-token-change-in-prod}
+      MCP_DECIDE_TOKEN: ${MCP_DECIDE_TOKEN:-dev-decide-token-change-in-prod}
+      MAX_STEPS: ${MAX_STEPS:-12}
+      MAX_COST_USD_PER_CLAIM: ${MAX_COST_USD_PER_CLAIM:-0.02}
+      CHECKPOINT_DB: /checkpoints/checkpoints.sqlite
+      DATABASE_URL: postgresql+psycopg://claimsphere:claimsphere@postgres:5432/claimsphere
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+      - checkpoints_data:/checkpoints
+    depends_on:
+      claims-mcp:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/worker.Dockerfile
+    environment:
+      DATA_DIR: /data
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/frontend.Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  checkpoints_data:

@@ -1,0 +1,56 @@
+[project]
+name = "claimsphere-backend"
+version = "0.1.0"
+description = "ClaimSphere AI FastAPI + LangGraph + Hybrid RAG + Guardrails Backend"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "langchain>=0.3.0",
+    "langchain-openai>=0.2.0",
+    "langgraph>=0.2.50",
+    "langgraph-checkpoint-sqlite>=2.0.0",
+    "langsmith>=0.1.140",
+    "rank-bm25>=0.2.2",
+    "numpy>=1.26.0",
+    "httpx>=0.27.0",
+    "sse-starlette>=2.1.0",
+    "sqlalchemy>=2.0.35",
+    "alembic>=1.14.0",
+    "psycopg[binary]>=3.2.0",
+    "redis>=5.2.0",
+    "celery>=5.4.0",
+    "prometheus-client>=0.21.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.7.0",
+    "mypy>=1.13.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.mypy]
+python_version = "3.10"
+strict = false
+ignore_missing_imports = true

@@ -1,0 +1,44 @@
+name: ClaimSphere AI CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-and-mcp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate synthetic test data
+        run: python scripts/generate_claims_data.py --seed 42 --claims 60 --out data
+      - name: Install dependencies
+        run: |
+          pip install -e "./backend[dev]"
+          pip install -e "./mcp_server[dev]"
+      - name: Ruff lint
+        run: ruff check backend mcp_server eval
+      - name: Run pytest (MCP, rules, RAG, guardrails, agent, API, eval)
+        env:
+          DATA_DIR: ./data
+          MCP_URL: inprocess
+        run: |
+          pytest mcp_server/tests backend/tests eval/tests
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install & test frontend
+        working-directory: frontend
+        run: |
+          npm install
+          npm run build
+          npm test
