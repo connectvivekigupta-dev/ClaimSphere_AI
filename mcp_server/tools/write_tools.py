@@ -50,6 +50,7 @@ def record_decision(
     payout_amount: int,
     approved_by: str,
     idempotency_key: str,
+    handler_note: str = "",
     data_dir: str | Path | None = None,
 ) -> dict[str, Any]:
     """Record an approved COVERED or NOT_COVERED decision in outbox/."""
@@ -66,6 +67,7 @@ def record_decision(
             "primary_clause": primary_clause,
             "payout_amount": payout_amount,
             "approved_by": approved_by,
+            "handler_note": handler_note,
         },
         data_dir=data_dir,
     )

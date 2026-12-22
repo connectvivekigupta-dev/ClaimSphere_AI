@@ -43,12 +43,18 @@ def test_covered_approval_and_rejection_flows(tmp_path: Path, monkeypatch) -> No
     # Approve -> writes decision + payout
     final_res, _ = resume_triage(
         res.thread_id,
-        ApprovalIn(approve=True, reviewer="alice", note="Looks good"),
+        ApprovalIn(approve=True, reviewer="alice", note="Looks good; call +91 9876543210"),
         checkpoint_db=db_path,
     )
     assert final_res.status == "recorded"
     outbox_lines = (tmp_data / "outbox" / "actions.jsonl").read_text(encoding="utf-8").strip().splitlines()
     assert len(outbox_lines) >= 1
+    outbox_records = [json.loads(line) for line in outbox_lines]
+    decision_record = next(record for record in outbox_records if record["tool"] == "record_decision")
+    payout_record = next(record for record in outbox_records if record["tool"] == "issue_payout")
+    assert decision_record["handler_note"] == "Looks good; call [REDACTED_PHONE]"
+    assert "9876543210" not in decision_record["handler_note"]
+    assert payout_record["amount"] == covered["payout_amount"]
 
     # Rejection -> zero writes
     not_cov = _find_claim_by_decision(tmp_data, "NOT_COVERED")

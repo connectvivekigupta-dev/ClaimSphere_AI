@@ -18,6 +18,7 @@ class Settings(BaseSettings):
 
     # LLM
     openai_api_key: str = ""
+    llm_mode: str = "fake"
     llm_model: str = "gpt-4o-mini"
     llm_base_url: str | None = None
     embedding_model: str = "text-embedding-3-small"

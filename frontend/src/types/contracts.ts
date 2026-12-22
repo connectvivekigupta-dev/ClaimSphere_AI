@@ -80,3 +80,51 @@ export interface SSEEvent {
   event: string;
   data: Record<string, unknown>;
 }
+
+export interface FrontendErrorEvent {
+  type: "window_error" | "unhandled_rejection" | "react_error" | "react_recoverable";
+  message: string;
+  stack?: string;
+  component_stack?: string;
+  source?: string;
+  line?: number;
+  column?: number;
+}
+
+export interface PolicyChatResponse {
+  session_id: string;
+  answer: string;
+  cited_clauses: string[];
+  sources?: string[];
+  guard_codes: string[];
+}
+
+export interface OutboxRecord {
+  timestamp?: string;
+  tool?: string;
+  idempotency_key?: string;
+  claim_id?: string;
+  decision?: string;
+  payout_amount?: number;
+  amount?: number;
+  currency?: string;
+  approved_by?: string;
+  [key: string]: unknown;
+}
+
+export interface ClaimSphereAnalytics {
+  runtime?: {
+    runs_total?: number;
+    errors_total?: number;
+    tokens_total?: number;
+    cost_usd_total?: number;
+    guard_hits?: Record<string, number>;
+    p50_latency_ms?: number;
+    p95_latency_ms?: number;
+    [key: string]: unknown;
+  };
+  eval_metrics?: Record<string, number>;
+  golden_set_count?: number;
+  golden_cases?: Array<Record<string, unknown>>;
+  outbox_records?: OutboxRecord[];
+}

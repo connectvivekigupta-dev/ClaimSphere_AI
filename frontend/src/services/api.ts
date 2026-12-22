@@ -1,4 +1,12 @@
-import type { ApprovalIn, ClaimDetail, ClaimSummary, ClauseHit, SSEEvent } from "../types/contracts";
+import type {
+  ApprovalIn,
+  ClaimDetail,
+  ClaimSphereAnalytics,
+  ClaimSummary,
+  ClauseHit,
+  PolicyChatResponse,
+  SSEEvent,
+} from "../types/contracts";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
 
@@ -24,15 +32,23 @@ export async function setBrainMode(llm_mode: string, llm_model?: string): Promis
   return res.json();
 }
 
-export async function fetchAnalytics(): Promise<{
-  runtime: Record<string, unknown>;
-  eval_metrics?: Record<string, unknown>;
-  golden_set_count?: number;
-  golden_cases?: Array<Record<string, unknown>>;
-  outbox_records?: Array<Record<string, unknown>>;
-}> {
+export async function fetchAnalytics(): Promise<ClaimSphereAnalytics> {
   const res = await fetch(`${BASE_URL}/analytics`);
   if (!res.ok) throw new Error(`Analytics fetch failed: ${res.status}`);
+  return res.json();
+}
+
+export async function askPolicyQuestion(
+  question: string,
+  sessionId: string,
+  claimId?: string,
+): Promise<PolicyChatResponse> {
+  const res = await fetch(`${BASE_URL}/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ question, session_id: sessionId, claim_id: claimId }),
+  });
+  if (!res.ok) throw new Error(`Policy chat failed: ${res.status}`);
   return res.json();
 }
 

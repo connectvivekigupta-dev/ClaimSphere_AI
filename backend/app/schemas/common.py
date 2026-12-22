@@ -21,4 +21,5 @@ class ChatResponse(BaseModel):
     session_id: str
     answer: str
     cited_clauses: list[str]
+    sources: list[str] = []
     guard_codes: list[str] = []

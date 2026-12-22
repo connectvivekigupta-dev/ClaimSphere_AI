@@ -4,9 +4,9 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from pydantic import BaseModel, Field
-
+from backend.app.config import get_settings
 from backend.app.contracts import ClauseHit
+from pydantic import BaseModel, Field
 
 
 class ExclusionAssessment(BaseModel):
@@ -82,19 +82,20 @@ def assess_exclusions_with_llm(
     Use LangChain ChatOpenAI structured output to detect exclusions in redacted_statement.
     Uses FakeLLM when LLM_MODE=fake or OPENAI_API_KEY is missing/placeholder.
     """
-    llm_mode = os.getenv("LLM_MODE", "fake").strip().lower()
-    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    settings = get_settings()
+    llm_mode = os.getenv("LLM_MODE") or settings.llm_mode
+    llm_mode = llm_mode.strip().lower()
+    api_key = os.getenv("OPENAI_API_KEY", settings.openai_api_key).strip()
     if llm_mode == "fake" or not api_key or api_key.startswith("sk-your-"):
         return _fake_llm_assess(redacted_statement, retrieved_clauses, claim["product"])
 
     try:
+        from backend.app.guardrails.budget_control import estimate_cost_usd
         from langchain_core.prompts import ChatPromptTemplate
         from langchain_openai import ChatOpenAI
 
-        from backend.app.guardrails.budget_control import estimate_cost_usd
-
-        model_name = os.getenv("LLM_MODEL", "gpt-4o-mini")
-        base_url = os.getenv("LLM_BASE_URL") or None
+        model_name = os.getenv("LLM_MODEL") or settings.llm_model
+        base_url = os.getenv("LLM_BASE_URL") or settings.llm_base_url
         llm = ChatOpenAI(
             model=model_name,
             api_key=api_key,

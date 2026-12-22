@@ -56,12 +56,26 @@ const RingGauge: React.FC<{ percent: number; label: string; sublabel: string; co
 export const Dashboard: React.FC<Props> = ({ claims, healthChecks, analytics, onOpenClaim, onGoToQueue }) => {
   const [modal, setModal] = useState<"golden" | "mcp" | null>(null);
 
-  const openCount = claims.filter((c) => c.status === "open").length;
-  const completedCount = claims.length - openCount;
+  const outboxRecords = analytics?.outbox_records ?? [];
+  const latestOutboxByClaim = new Map<string, Record<string, unknown>>();
+  outboxRecords.forEach((record) => {
+    const claimId = String(record.claim_id ?? "");
+    if (claimId) latestOutboxByClaim.set(claimId, record);
+  });
+  const openClaims = claims.filter((claim) => claim.status === "open");
+  const updatedClaims = claims
+    .filter((claim) => claim.status !== "open")
+    .sort((left, right) => {
+      const leftTimestamp = String(latestOutboxByClaim.get(left.claim_id)?.timestamp ?? "");
+      const rightTimestamp = String(latestOutboxByClaim.get(right.claim_id)?.timestamp ?? "");
+      return rightTimestamp.localeCompare(leftTimestamp);
+    });
+  const openCount = openClaims.length;
+  const completedCount = updatedClaims.length;
   const motorCount = claims.filter((c) => c.product === "MOTOR").length;
   const homeCount = claims.filter((c) => c.product === "HOME").length;
   const travelCount = claims.filter((c) => c.product === "TRAVEL").length;
-  const totalClaimed = claims.reduce((acc, c) => acc + c.claimed_amount, 0);
+  const totalClaimed = openClaims.reduce((acc, claim) => acc + claim.claimed_amount, 0);
 
   const runtime = analytics?.runtime ?? {};
   const runsTotal = Number(runtime.runs_total ?? 0);
@@ -69,7 +83,6 @@ export const Dashboard: React.FC<Props> = ({ claims, healthChecks, analytics, on
   const evalMetrics = analytics?.eval_metrics ?? {};
   const goldenCount = analytics?.golden_set_count ?? 21;
   const goldenCases = analytics?.golden_cases ?? [];
-  const outboxRecords = analytics?.outbox_records ?? [];
   const decisionAcc = Math.round(Number(evalMetrics.decision_accuracy ?? 1) * 100);
   const mcpReachable = Boolean(healthChecks.mcp_reachable);
   const mcpMode = String(healthChecks.mcp_mode ?? "http");
@@ -88,7 +101,7 @@ export const Dashboard: React.FC<Props> = ({ claims, healthChecks, analytics, on
           {
             label: "Total Claimed Value",
             value: `INR ${(totalClaimed / 100000).toFixed(1)}L`,
-            sub: "Across all open claims",
+            sub: "Across current open claims",
             accent: "#0d9488",
           },
           {
@@ -118,14 +131,14 @@ export const Dashboard: React.FC<Props> = ({ claims, healthChecks, analytics, on
         ))}
       </div>
 
-      {/* Middle Grid: Claims Queue Preview + Fraud & Risk Scoring Panel */}
-      <div style={{ display: "grid", gridTemplateColumns: "1.65fr 1fr", gap: 20 }}>
-        <div className="glass-card" style={{ padding: 20 }}>
+      {/* Claims Queue and Settled / Updated Claims */}
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.2fr) minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
+        <section className="glass-card" aria-labelledby="queue-snapshot-heading" style={{ padding: 20 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
             <div>
-              <h3 style={{ margin: 0, fontSize: 17 }}>Claims Queue Snapshot (Live Status)</h3>
+              <h3 id="queue-snapshot-heading" style={{ margin: 0, fontSize: 17 }}>Claims Queue Snapshot (Live Status)</h3>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#64748b" }}>
-                Statuses update automatically from data/outbox/actions.jsonl after triage or approval
+                Open claims only. Settled and updated claims appear alongside.
               </p>
             </div>
             <button className="gloss-btn-secondary" onClick={onGoToQueue}>
@@ -146,54 +159,109 @@ export const Dashboard: React.FC<Props> = ({ claims, healthChecks, analytics, on
                 </tr>
               </thead>
               <tbody>
-                {claims.slice(0, 7).map((c) => {
-                  const isDone = c.status !== "open";
-                  return (
-                    <tr key={c.claim_id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                      <td style={{ padding: "10px 6px", fontWeight: 700 }}>{c.claim_id}</td>
-                      <td style={{ padding: "10px 6px" }}>
-                        <span
-                          className="badge-pill"
-                          style={{
-                            background: c.product === "MOTOR" ? "#dbeafe" : c.product === "HOME" ? "#dcfce7" : "#fef3c7",
-                            color: c.product === "MOTOR" ? "#1d4ed8" : c.product === "HOME" ? "#15803d" : "#b45309",
-                          }}
-                        >
-                          {c.product}
-                        </span>
-                      </td>
-                      <td style={{ padding: "10px 6px", color: "#334155" }}>{c.claim_type}</td>
-                      <td style={{ padding: "10px 6px", fontWeight: 600 }}>INR {c.claimed_amount.toLocaleString("en-IN")}</td>
-                      <td style={{ padding: "10px 6px" }}>
-                        <span
-                          className="badge-pill"
-                          style={{
-                            background: isDone ? "#dcfce7" : "#e0f2fe",
-                            color: isDone ? "#15803d" : "#0369a1",
-                          }}
-                        >
-                          {c.status}
-                        </span>
-                      </td>
-                      <td style={{ padding: "10px 6px" }}>
-                        <button
-                          className="gloss-btn"
-                          style={{ padding: "5px 12px", fontSize: 12 }}
-                          onClick={() => onOpenClaim(c.claim_id)}
-                        >
-                          Triage →
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {openClaims.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} style={{ padding: 16, color: "#64748b", textAlign: "center" }}>
+                      No open claims in the queue.
+                    </td>
+                  </tr>
+                ) : openClaims.slice(0, 7).map((claim) => (
+                  <tr key={claim.claim_id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                    <td style={{ padding: "10px 6px", fontWeight: 700 }}>{claim.claim_id}</td>
+                    <td style={{ padding: "10px 6px" }}>
+                      <span
+                        className="badge-pill"
+                        style={{
+                          background: claim.product === "MOTOR" ? "#dbeafe" : claim.product === "HOME" ? "#dcfce7" : "#fef3c7",
+                          color: claim.product === "MOTOR" ? "#1d4ed8" : claim.product === "HOME" ? "#15803d" : "#b45309",
+                        }}
+                      >
+                        {claim.product}
+                      </span>
+                    </td>
+                    <td style={{ padding: "10px 6px", color: "#334155" }}>{claim.claim_type}</td>
+                    <td style={{ padding: "10px 6px", fontWeight: 600 }}>INR {claim.claimed_amount.toLocaleString("en-IN")}</td>
+                    <td style={{ padding: "10px 6px" }}>
+                      <span className="badge-pill" style={{ background: "#e0f2fe", color: "#0369a1" }}>
+                        {claim.status}
+                      </span>
+                    </td>
+                    <td style={{ padding: "10px 6px" }}>
+                      <button
+                        className="gloss-btn"
+                        style={{ padding: "5px 12px", fontSize: 12 }}
+                        onClick={() => onOpenClaim(claim.claim_id)}
+                      >
+                        Triage →
+                      </button>
+                    </td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        {/* Right Panel: Fraud Detection & AI Risk Scoring */}
-        <div className="glass-card" style={{ padding: 20, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        <section className="glass-card" aria-labelledby="updated-claims-heading" style={{ padding: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+            <div>
+              <h3 id="updated-claims-heading" style={{ margin: 0, fontSize: 17 }}>Settled & Updated Claims</h3>
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#64748b" }}>
+                Latest decisions, requests, referrals, and payouts
+              </p>
+            </div>
+            <span className="badge-pill" style={{ background: "#dcfce7", color: "#15803d" }}>{completedCount}</span>
+          </div>
+
+          {updatedClaims.length === 0 ? (
+            <div style={{ padding: 24, textAlign: "center", color: "#64748b", fontSize: 13 }}>
+              No settled or updated claims yet.
+            </div>
+          ) : (
+            <div style={{ maxHeight: 350, overflowY: "auto" }}>
+              {updatedClaims.slice(0, 7).map((claim) => {
+                const record = latestOutboxByClaim.get(claim.claim_id);
+                const updateLabel = record?.tool === "issue_payout"
+                  ? "Payout issued"
+                  : record?.tool === "record_decision"
+                    ? `${String(record.decision ?? "Decision")} decision recorded`
+                    : record?.tool === "request_documents"
+                      ? "Documents requested"
+                      : record?.tool === "refer_to_siu"
+                        ? "Referred to SIU"
+                        : "Claim updated";
+                const payoutAmount = record?.tool === "issue_payout" ? Number(record.amount ?? 0) : null;
+
+                return (
+                  <div key={claim.claim_id} style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "center", padding: "12px 0", borderBottom: "1px solid #f1f5f9" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <button
+                        type="button"
+                        className="gloss-btn-secondary"
+                        style={{ padding: 0, border: "none", background: "transparent", fontWeight: 700 }}
+                        onClick={() => onOpenClaim(claim.claim_id)}
+                      >
+                        {claim.claim_id}
+                      </button>
+                      <div style={{ color: "#64748b", fontSize: 12, marginTop: 3 }}>
+                        {claim.product} · {claim.claim_type}
+                      </div>
+                      <div style={{ color: "#334155", fontSize: 12, marginTop: 4 }}>
+                        {updateLabel}{payoutAmount !== null ? ` · INR ${payoutAmount.toLocaleString("en-IN")}` : ""}
+                      </div>
+                    </div>
+                    <span className="badge-pill" style={{ flexShrink: 0, background: "#dcfce7", color: "#15803d" }}>
+                      {claim.status.replaceAll("_", " ")}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Fraud & guardrails remain below the two claim lists. */}
+        <div className="glass-card" style={{ gridColumn: "1 / -1", padding: 20, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20, alignItems: "center" }}>
           <div>
             <h3 style={{ margin: "0 0 4px", fontSize: 17 }}>Fraud & Guardrail Intelligence</h3>
             <p style={{ margin: "0 0 16px", fontSize: 12, color: "#64748b" }}>
@@ -204,7 +272,6 @@ export const Dashboard: React.FC<Props> = ({ claims, healthChecks, analytics, on
               <RingGauge percent={100} label="PII Redaction" sublabel="Zero Leak" color="#0d9488" />
             </div>
           </div>
-
           <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, padding: 12, fontSize: 12 }}>
             <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>Active Safety Guarantees</div>
             <div style={{ color: "#475569", lineHeight: 1.6 }}>

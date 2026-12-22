@@ -6,11 +6,10 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Header
-from fastapi.responses import JSONResponse, PlainTextResponse
-
 from backend.app.config import get_settings
 from backend.app.observability.metrics import METRICS
+from fastapi import APIRouter, Header
+from fastapi.responses import JSONResponse, PlainTextResponse
 
 router = APIRouter()
 
@@ -35,9 +34,9 @@ def health() -> dict[str, Any]:
             mcp_reachable = False
 
     all_ok = data_loaded and mcp_reachable
-    llm_mode_env = os.getenv("LLM_MODE", "fake").strip().lower()
+    llm_mode_env = (os.getenv("LLM_MODE") or settings.llm_mode).strip().lower()
     llm_mode = "live" if (llm_mode_env == "live" and llm_key_present) else "fake"
-    llm_model = os.getenv("LLM_MODEL", settings.llm_model)
+    llm_model = os.getenv("LLM_MODEL") or settings.llm_model
 
     return {
         "status": "ok" if all_ok else "degraded",
