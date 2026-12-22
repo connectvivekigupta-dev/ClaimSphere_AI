@@ -16,6 +16,7 @@ export default defineConfig({
       "/analytics": "http://localhost:8000",
       "/health": "http://localhost:8000",
       "/metrics": "http://localhost:8000",
+      "/client-logs": "http://localhost:8000",
     },
   },
 });

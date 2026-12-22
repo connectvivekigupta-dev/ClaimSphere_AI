@@ -59,12 +59,14 @@ services:
       MCP_DECIDE_TOKEN: ${MCP_DECIDE_TOKEN:-dev-decide-token-change-in-prod}
       MAX_STEPS: ${MAX_STEPS:-12}
       MAX_COST_USD_PER_CLAIM: ${MAX_COST_USD_PER_CLAIM:-0.02}
+      FRONTEND_ERROR_LOG: /app/logs.txt
       CHECKPOINT_DB: /checkpoints/checkpoints.sqlite
       DATABASE_URL: postgresql+psycopg://claimsphere:claimsphere@postgres:5432/claimsphere
       REDIS_URL: redis://redis:6379/0
     volumes:
       - ${DATA_DIR:-./data}:/data
       - checkpoints_data:/checkpoints
+      - ./logs.txt:/app/logs.txt
     depends_on:
       claims-mcp:
         condition: service_healthy

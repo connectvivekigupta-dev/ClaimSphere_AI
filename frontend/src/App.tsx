@@ -5,6 +5,9 @@ import { ArchitectureFlow } from "./components/ArchitectureFlow";
 import { Dashboard } from "./components/Dashboard";
 import { LandingAuth, type AuthSession } from "./components/LandingAuth";
 import { Logo } from "./components/Logo";
+import { MetricsView } from "./components/MetricsView";
+import { PayoutsView } from "./components/PayoutsView";
+import { PolicyChatView } from "./components/PolicyChatView";
 import { TriageStream } from "./components/TriageStream";
 import {
   fetchAnalytics,
@@ -16,9 +19,9 @@ import {
   startTriageStream,
   submitApprovalStream,
 } from "./services/api";
-import type { ApprovalIn, ClaimDetail, ClaimSummary, ClauseHit, SSEEvent, TriageResult } from "./types/contracts";
+import type { ApprovalIn, ClaimDetail, ClaimSphereAnalytics, ClaimSummary, ClauseHit, SSEEvent, TriageResult } from "./types/contracts";
 
-type TabId = "dashboard" | "claims" | "flow" | "traces" | "policies";
+type TabId = "dashboard" | "claims" | "payouts" | "chat" | "metrics" | "flow" | "traces" | "policies";
 
 export function App() {
   const [session, setSession] = useState<AuthSession | null>(() => {
@@ -33,11 +36,7 @@ export function App() {
 
   const [claims, setClaims] = useState<ClaimSummary[]>([]);
   const [healthChecks, setHealthChecks] = useState<Record<string, unknown>>({});
-  const [analytics, setAnalytics] = useState<{
-    runtime?: Record<string, unknown>;
-    eval_metrics?: Record<string, unknown>;
-    golden_set_count?: number;
-  } | null>(null);
+  const [analytics, setAnalytics] = useState<ClaimSphereAnalytics | null>(null);
   const [showToken, setShowToken] = useState(false);
   const [productFilter, setProductFilter] = useState<string>("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -199,6 +198,9 @@ export function App() {
             {[
               { id: "dashboard", label: "Dashboard", icon: "📊" },
               { id: "claims", label: `Claims & Triage (${claims.length})`, icon: "📋" },
+              { id: "payouts", label: "Payouts", icon: "💸" },
+              { id: "chat", label: "Policy Chat", icon: "💬" },
+              { id: "metrics", label: "Metrics", icon: "📈" },
               { id: "flow", label: "Project Flow Diagram", icon: "🔀" },
               { id: "traces", label: "LangGraph & Traces", icon: "🧠" },
               { id: "policies", label: "Policy Explorer", icon: "📚" },
@@ -246,6 +248,9 @@ export function App() {
             <h1 style={{ margin: 0, fontSize: 22 }}>
               {activeTab === "dashboard" && "Claims Intelligence Dashboard"}
               {activeTab === "claims" && "Guided Claims Triage Workspace"}
+              {activeTab === "payouts" && "Payouts"}
+              {activeTab === "chat" && "Policy Chat"}
+              {activeTab === "metrics" && "Claims Metrics"}
               {activeTab === "flow" && "System Architecture & End-to-End Flow"}
               {activeTab === "traces" && "LangGraph, LangChain & MCP Traces"}
               {activeTab === "policies" && "Policy Wording Explorer (Hybrid RAG)"}
@@ -307,6 +312,14 @@ export function App() {
             onGoToQueue={() => setActiveTab("claims")}
           />
         )}
+
+        {activeTab === "payouts" && (
+          <PayoutsView claims={claims} records={analytics?.outbox_records ?? []} />
+        )}
+
+        {activeTab === "chat" && <PolicyChatView />}
+
+        {activeTab === "metrics" && <MetricsView analytics={analytics} />}
 
         {activeTab === "flow" && <ArchitectureFlow />}
 

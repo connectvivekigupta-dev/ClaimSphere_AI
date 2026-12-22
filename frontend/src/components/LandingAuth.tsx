@@ -33,7 +33,7 @@ interface Props {
   onLogin: (session: AuthSession) => void;
 }
 
-const TEAM_MEMBERS = ["Vivek Gupta", "Mahesh", "Pranjal", "Custom..."];
+const TEAM_MEMBERS = ["Vivek Gupta", "Mahesh Shrigiri", "Pranjal Gajbhiye", "Rahul Kumar", "Gaurav Raut", "Custom..."];
 
 export const LandingAuth: React.FC<Props> = ({ onLogin }) => {
   const [selectedMember, setSelectedMember] = useState("Vivek Gupta");

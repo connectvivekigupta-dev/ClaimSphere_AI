@@ -5,8 +5,6 @@ import os
 import time
 from typing import Any
 
-from langgraph.types import interrupt
-
 from backend.app.agents.mcp_client import ScopedMCPClient
 from backend.app.agents.specialists.assess_chain import assess_exclusions_with_llm
 from backend.app.agents.state import AgentState
@@ -26,6 +24,7 @@ from backend.app.services.policy_service import (
     is_within_policy_period,
 )
 from backend.app.services.settlement_service import calculate_settlement
+from langgraph.types import interrupt
 
 
 def _check_budget(state: AgentState) -> str | None:
@@ -416,6 +415,8 @@ def approval_gate_node(state: AgentState) -> dict[str, Any]:
     }
     human_response = interrupt(payload)
     # human_response comes from Command(resume=...)
+    safe_note, _ = redact_pii(str(human_response.get("note", "")))
+    human_response = {**human_response, "note": safe_note}
     approved = bool(human_response.get("approve", False))
     reviewer = str(human_response.get("reviewer", "handler"))
     note = str(human_response.get("note", ""))
@@ -465,6 +466,7 @@ def execute_action_node(state: AgentState) -> dict[str, Any]:
                 "primary_clause": state["primary_clause"],
                 "payout_amount": payout,
                 "approved_by": reviewer,
+                "handler_note": approval.get("note", ""),
                 "idempotency_key": f"dec-{claim_id}",
             },
         )

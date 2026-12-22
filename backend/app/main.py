@@ -1,10 +1,9 @@
 """ClaimSphere AI FastAPI Application Entrypoint."""
 from __future__ import annotations
 
+from backend.app.api.routes import approvals, claims, client_logs, health, policies_chat
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-
-from backend.app.api.routes import approvals, claims, health, policies_chat
 
 app = FastAPI(
     title="ClaimSphere AI",
@@ -24,3 +23,4 @@ app.include_router(health.router)
 app.include_router(claims.router)
 app.include_router(approvals.router)
 app.include_router(policies_chat.router)
+app.include_router(client_logs.router)

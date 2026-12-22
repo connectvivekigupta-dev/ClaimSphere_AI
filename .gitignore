@@ -30,5 +30,6 @@ frontend/test-results/
 
 # Logs & OS
 *.log
+logs.txt
 .DS_Store
 Thumbs.db
