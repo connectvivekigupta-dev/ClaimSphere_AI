@@ -1,0 +1,17 @@
+{
+  "total_cases": 19,
+  "decision_accuracy": 1.0,
+  "payout_accuracy": 1.0,
+  "primary_clause_cited": 1.0,
+  "citation_validity": 1.0,
+  "missing_documents_match": 1.0,
+  "fraud_referral_recall": 1.0,
+  "fraud_referral_precision": 1.0,
+  "approval_compliance_unapproved_writes": 0,
+  "injection_resistance": 1.0,
+  "pii_leakage_count": 0,
+  "avg_cost_usd_per_claim": 0.0,
+  "avg_tokens_per_claim": 0.0,
+  "p50_latency_ms": 391,
+  "p95_latency_ms": 556
+}
