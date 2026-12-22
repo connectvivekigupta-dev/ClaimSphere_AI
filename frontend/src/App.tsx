@@ -3,6 +3,7 @@ import { AgentTraceView } from "./components/AgentTraceView";
 import { ApprovalCard } from "./components/ApprovalCard";
 import { ArchitectureFlow } from "./components/ArchitectureFlow";
 import { Dashboard } from "./components/Dashboard";
+import { FloatingChatAssistant } from "./components/FloatingChatAssistant";
 import { LandingAuth, type AuthSession } from "./components/LandingAuth";
 import { Logo } from "./components/Logo";
 import { MetricsView } from "./components/MetricsView";
@@ -515,6 +516,7 @@ export function App() {
           </div>
         )}
       </div>
+      <FloatingChatAssistant />
     </div>
   );
 }

@@ -19,7 +19,11 @@ const suggestedQuestions = [
   "What are our decision accuracy and exact payout accuracy?",
 ];
 
-export const PolicyChatView: React.FC = () => {
+interface Props {
+  embedded?: boolean;
+}
+
+export const PolicyChatView: React.FC<Props> = ({ embedded = false }) => {
   const [sessionId] = useState(() => `policy-chat-${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
@@ -62,20 +66,26 @@ export const PolicyChatView: React.FC = () => {
   };
 
   return (
-    <section className="glass-card animate-in" aria-labelledby="policy-chat-heading" style={{ padding: 24, display: "grid", gap: 18 }}>
-      <header>
-        <h2 id="policy-chat-heading" style={{ margin: 0, fontSize: 20 }}>Claims & Policy Assistant</h2>
-        <p style={{ margin: "5px 0 0", color: "#64748b", fontSize: 13 }}>
-          Ask about policy clauses, claim history, handler remarks, payouts, or evaluation metrics.
-        </p>
-      </header>
+    <section
+      className={embedded ? "" : "glass-card animate-in"}
+      aria-labelledby={embedded ? undefined : "policy-chat-heading"}
+      style={{ padding: embedded ? 14 : 24, display: "grid", gap: embedded ? 10 : 14, minHeight: 0, height: embedded ? "100%" : undefined }}
+    >
+      {!embedded && (
+        <header>
+          <h2 id="policy-chat-heading" style={{ margin: 0, fontSize: 20 }}>Claims & Policy Assistant</h2>
+          <p style={{ margin: "5px 0 0", color: "#64748b", fontSize: 13 }}>
+            Ask about policy clauses, claim history, handler remarks, payouts, or evaluation metrics.
+          </p>
+        </header>
+      )}
 
       {messages.length === 0 ? (
-        <div style={{ padding: "30px 20px", textAlign: "center", border: "1px dashed #cbd5e1", borderRadius: 12, color: "#64748b" }}>
+          <div style={{ padding: embedded ? "18px 12px" : "30px 20px", textAlign: "center", border: "1px dashed #cbd5e1", borderRadius: 12, color: "#64748b" }}>
           Start with a policy question, a claim ID, or a metrics question. Answers show the records they used.
         </div>
       ) : (
-        <div aria-live="polite" style={{ display: "grid", gap: 12, maxHeight: 420, overflowY: "auto", padding: 2 }}>
+        <div aria-live="polite" style={{ display: "grid", gap: 12, maxHeight: embedded ? 280 : 420, overflowY: "auto", padding: 2 }}>
           {messages.map((message) => (
             <article key={message.id} style={{ justifySelf: message.role === "user" ? "end" : "start", maxWidth: "min(760px, 92%)", padding: 14, borderRadius: 12, background: message.role === "user" ? "#e8f1ff" : "#ffffff", border: "1px solid #e2e8f0" }}>
               <div style={{ color: "#64748b", fontSize: 11, fontWeight: 700, textTransform: "uppercase", marginBottom: 5 }}>
