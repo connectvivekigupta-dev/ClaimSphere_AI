@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { describe, expect, it, vi } from "vitest";
 import App from "../App";
 import { Dashboard } from "../components/Dashboard";
+import { FloatingChatAssistant } from "../components/FloatingChatAssistant";
 import { MetricsView } from "../components/MetricsView";
 import { PayoutsView } from "../components/PayoutsView";
 import { PolicyChatView } from "../components/PolicyChatView";
@@ -207,5 +208,17 @@ describe("ClaimSphere AI App", () => {
       "/client-logs",
       expect.objectContaining({ method: "POST", keepalive: true }),
     ));
+  });
+
+  it("opens and closes the draggable assistant from its robot launcher", () => {
+    const rendered = render(<FloatingChatAssistant />);
+    const app = within(rendered.container);
+
+    fireEvent.click(app.getByRole("button", { name: "Open claims assistant" }));
+    const dialog = app.getByRole("dialog", { name: "Claims assistant" });
+    expect(within(dialog).getByLabelText("Ask about a policy clause")).toBeDefined();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close claims assistant" }));
+    expect(dialog.getAttribute("aria-hidden")).toBe("true");
   });
 });
