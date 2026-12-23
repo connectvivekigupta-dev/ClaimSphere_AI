@@ -1,4 +1,13 @@
 services:
+  data-init:
+    image: python:3.11-slim
+    working_dir: /workspace
+    volumes:
+      - ./:/workspace
+      - ${DATA_DIR:-./data}:/data
+    command: >-
+      sh -c "test -f /data/claims.json || python scripts/generate_claims_data.py --seed 42 --claims 60 --out /data"
+
   claims-mcp:
     build:
       context: .
@@ -11,6 +20,9 @@ services:
       MCP_DECIDE_TOKEN: ${MCP_DECIDE_TOKEN:-dev-decide-token-change-in-prod}
     volumes:
       - ${DATA_DIR:-./data}:/data
+    depends_on:
+      data-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
       interval: 10s
@@ -51,6 +63,7 @@ services:
       - "8000:8000"
     environment:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      LLM_MODE: ${LLM_MODE:-live}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       DATA_DIR: /data
@@ -66,8 +79,9 @@ services:
     volumes:
       - ${DATA_DIR:-./data}:/data
       - checkpoints_data:/checkpoints
-      - ./logs.txt:/app/logs.txt
     depends_on:
+      data-init:
+        condition: service_completed_successfully
       claims-mcp:
         condition: service_healthy
       postgres:
@@ -98,6 +112,8 @@ services:
     build:
       context: .
       dockerfile: infrastructure/docker/frontend.Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
     ports:
       - "5173:80"
     depends_on:
